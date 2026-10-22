@@ -10,6 +10,12 @@ import AddExerciseDialog from "./add-exercise-dialog";
 import { CheckCircle2, Trash2, Dumbbell, LineChart } from "lucide-react";
 import ConfirmSheet from "@/components/confirm-sheet";
 import NumberStepper from "@/components/number-stepper";
+import {
+  fieldToWeight,
+  formatWeight,
+  weightToField,
+  weightUnit,
+} from "@/lib/weight-mode";
 
 interface SessionEntry {
   id: number;
@@ -20,6 +26,8 @@ interface SessionEntry {
   /** Set when this entry came from My Exercises — offered as a default at finish. */
   exerciseId?: number | null;
   catalog?: { images: string[] } | null;
+  /** The linked My Exercises entry, for how its weight reads. */
+  exercise?: { weightPerSide: boolean } | null;
 }
 
 interface WorkoutSession {
@@ -40,12 +48,13 @@ interface ExerciseValues {
 interface PendingChange {
   exerciseId: number;
   name: string;
+  weightPerSide: boolean;
   logged: ExerciseValues;
   current: ExerciseValues;
 }
 
 // "3 × 10 · 40 kg" style summary for a set of values.
-function summarize(v: ExerciseValues): string {
+function summarize(v: ExerciseValues, perSide = false): string {
   const shape =
     v.sets != null && v.reps != null
       ? `${v.sets} × ${v.reps}`
@@ -55,7 +64,7 @@ function summarize(v: ExerciseValues): string {
       ? `${v.reps} reps`
       : null;
   return (
-    [shape, v.weight != null ? `${v.weight} kg` : null]
+    [shape, v.weight != null ? formatWeight(v.weight, perSide) : null]
       .filter(Boolean)
       .join(" · ") || "—"
   );
@@ -223,7 +232,7 @@ export default function SessionDetailPage({
     setEditing(entry);
     setEditSets(entry.sets != null ? String(entry.sets) : "");
     setEditReps(entry.reps != null ? String(entry.reps) : "");
-    setEditWeight(entry.weight != null ? String(entry.weight) : "");
+    setEditWeight(weightToField(entry.weight, !!entry.exercise?.weightPerSide));
   };
 
   const saveEdit = useCallback(async () => {
@@ -237,7 +246,7 @@ export default function SessionDetailPage({
           entryId: editing.id,
           sets: editSets === "" ? null : Number(editSets),
           reps: editReps === "" ? null : Number(editReps),
-          weight: editWeight === "" ? null : Number(editWeight),
+          weight: fieldToWeight(editWeight, !!editing.exercise?.weightPerSide),
         }),
       });
       if (!res.ok) throw new Error("Failed to update exercise");
@@ -414,7 +423,9 @@ export default function SessionDetailPage({
                         : entry.reps != null
                         ? `${entry.reps} reps`
                         : null,
-                      entry.weight != null ? `${entry.weight} kg` : null,
+                      entry.weight != null
+                        ? formatWeight(entry.weight, !!entry.exercise?.weightPerSide)
+                        : null,
                     ]
                       .filter(Boolean)
                       .join("  ·  ") || (isActive ? "Tap to set sets/reps" : "No details")}
@@ -522,7 +533,7 @@ export default function SessionDetailPage({
                 disabled={savingEdit}
               />
               <NumberStepper
-                label="Weight (kg)"
+                label={`Weight (${weightUnit(!!editing.exercise?.weightPerSide)})`}
                 value={editWeight}
                 onChange={setEditWeight}
                 placeholder="0"
@@ -594,11 +605,11 @@ export default function SessionDetailPage({
                       <h4 className="truncate font-semibold">{c.name}</h4>
                       <p className="mt-0.5 text-sm text-neutral-400">
                         <span className="text-neutral-300">
-                          {summarize(c.logged)}
+                          {summarize(c.logged, c.weightPerSide)}
                         </span>
                         <span className="text-neutral-600">
                           {"  ·  was "}
-                          {summarize(c.current)}
+                          {summarize(c.current, c.weightPerSide)}
                         </span>
                       </p>
                     </div>

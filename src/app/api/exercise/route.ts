@@ -120,6 +120,7 @@ export async function POST(req: NextRequest) {
         sets: validateData.sets,
         reps: validateData.reps,
         weight: validateData.weight ?? null,
+        weightPerSide: validateData.weightPerSide ?? false,
         userId: session.user.id,
         catalogId: validateData.catalogId ?? null,
       },
@@ -179,6 +180,9 @@ export async function PATCH(req: NextRequest) {
         ...(data.sets !== undefined ? { sets: data.sets } : {}),
         ...(data.reps !== undefined ? { reps: data.reps } : {}),
         ...(data.weight !== undefined ? { weight: data.weight } : {}),
+        ...(data.weightPerSide !== undefined
+          ? { weightPerSide: data.weightPerSide }
+          : {}),
       },
     });
 

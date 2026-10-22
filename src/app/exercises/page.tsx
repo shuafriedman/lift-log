@@ -133,7 +133,8 @@ export default function Exercise() {
     id: number,
     sets: number,
     reps: number,
-    weight: number | null
+    weight: number | null,
+    weightPerSide: boolean
   ) => {
     const prev = saveTimers.current.get(id);
     if (prev) clearTimeout(prev);
@@ -144,7 +145,7 @@ export default function Exercise() {
           const res = await fetch("/api/exercise", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id, sets, reps, weight }),
+            body: JSON.stringify({ id, sets, reps, weight, weightPerSide }),
           });
           if (!res.ok) throw new Error("Failed to update exercise");
         } catch (error) {
@@ -164,13 +165,24 @@ export default function Exercise() {
 
   const updatePrescription = (
     id: number,
-    patch: { sets?: number; reps?: number; weight?: number | null }
+    patch: {
+      sets?: number;
+      reps?: number;
+      weight?: number | null;
+      weightPerSide?: boolean;
+    }
   ) => {
     const current = exercises.find((ex) => ex.id === id);
     if (!current) return;
     const next = { ...current, ...patch };
     setExercises((prev) => prev.map((ex) => (ex.id === id ? next : ex)));
-    persistPrescription(id, next.sets, next.reps, next.weight ?? null);
+    persistPrescription(
+      id,
+      next.sets,
+      next.reps,
+      next.weight ?? null,
+      !!next.weightPerSide
+    );
   };
 
   const handleRemovePhoto = async (id: number) => {

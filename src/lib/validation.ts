@@ -26,11 +26,14 @@ export const exerciseSchema = z.object({
     sets: z.int(),
     reps: z.int(),
     weight: exerciseWeight,
+    // Enter/show the weight per side rather than as the total (display only).
+    weightPerSide: z.boolean().optional(),
     // Set when the exercise was picked from the shared catalog.
     catalogId: z.string().min(1).nullable().optional(),
 })
 
-// PATCH /api/exercise — update the library prescription (sets/reps/weight/name).
+// PATCH /api/exercise — update the library prescription (sets/reps/weight/name)
+// or how its weight is shown.
 export const exerciseUpdateSchema = z
     .object({
         id: z.coerce.number().int().positive(),
@@ -38,12 +41,14 @@ export const exerciseUpdateSchema = z
         sets: z.coerce.number().int().min(0).optional(),
         reps: z.coerce.number().int().min(0).optional(),
         weight: exerciseWeight,
+        weightPerSide: z.boolean().optional(),
     })
     .refine(
         (d) =>
             d.sets !== undefined ||
             d.reps !== undefined ||
             d.weight !== undefined ||
+            d.weightPerSide !== undefined ||
             d.name !== undefined,
         { message: "Nothing to update" }
     );
@@ -71,6 +76,8 @@ export const sessionExerciseSchema = z.object({
     weight: z.number().min(0).nullable().optional(),
     // When true and the exercise isn't already in the library, save it there.
     saveToLibrary: z.boolean().optional(),
+    // How that newly saved library exercise shows its weight.
+    weightPerSide: z.boolean().optional(),
 });
 
 export const sessionExerciseUpdateSchema = z.object({

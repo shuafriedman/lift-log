@@ -21,6 +21,8 @@ import { FiRepeat } from "react-icons/fi";
 import { GiWeightLiftingUp } from "react-icons/gi";
 import { Camera, Circle, Library, PenLine, X } from "lucide-react";
 import NumberStepper from "@/components/number-stepper";
+import WeightModeToggle from "@/components/weight-mode-toggle";
+import { fieldToWeight, weightUnit } from "@/lib/weight-mode";
 import ExercisePicker, { type CatalogItem } from "./exercise-picker";
 import CameraCapture from "@/components/camera-capture";
 import { uploadExercisePhoto, type ProcessedPhoto } from "@/lib/image";
@@ -39,6 +41,8 @@ export default function ExerciseDialog({ onsuccess }: ExerciseDialogProps) {
   const [reps, setReps] = useState("10");
   // Empty means bodyweight — no weight is stored for the exercise.
   const [weight, setWeight] = useState("");
+  // Weight typed per side of the bar (or per dumbbell) instead of the total.
+  const [perSide, setPerSide] = useState(false);
   const [loading, setLoading] = useState(false);
   // Photo taken before the exercise exists — uploaded right after it's created.
   const [pendingPhoto, setPendingPhoto] = useState<ProcessedPhoto | null>(null);
@@ -100,7 +104,8 @@ export default function ExerciseDialog({ onsuccess }: ExerciseDialogProps) {
           name: name.trim(),
           sets: sets ? Number(sets) : 0,
           reps: reps ? Number(reps) : 0,
-          weight: weight ? Number(weight) : null,
+          weight: fieldToWeight(weight, perSide),
+          weightPerSide: perSide,
           catalogId,
           workoutId,
         }),
@@ -134,6 +139,7 @@ export default function ExerciseDialog({ onsuccess }: ExerciseDialogProps) {
       setSets("3");
       setReps("10");
       setWeight("");
+      setPerSide(false);
       onsuccess?.();
       setTimeout(() => {
         setOpen(false);
@@ -166,6 +172,7 @@ export default function ExerciseDialog({ onsuccess }: ExerciseDialogProps) {
     setSets("3");
     setReps("10");
     setWeight("");
+    setPerSide(false);
     setMessage("");
     setMode("library");
   };
@@ -400,10 +407,12 @@ export default function ExerciseDialog({ onsuccess }: ExerciseDialogProps) {
           </div>
 
           {/* Working weight — 0.5 kg steps, or type the number straight in.
-              Leave it empty for bodyweight exercises. */}
+              Leave it empty for bodyweight exercises. Per side means what's on
+              each side of the bar (or each dumbbell) rather than the total. */}
+          <div className="space-y-2">
           <NumberStepper
             id="weight"
-            label="Weight (kg)"
+            label={`Weight (${weightUnit(perSide)})`}
             icon={<GiWeightLiftingUp className="text-neutral-200" />}
             placeholder="Bodyweight"
             value={weight}
@@ -411,9 +420,15 @@ export default function ExerciseDialog({ onsuccess }: ExerciseDialogProps) {
             onKeyDown={handleKeyPress}
             decimal
             step={0.5}
-            max={1000}
+            max={perSide ? 500 : 1000}
             disabled={loading}
           />
+          <WeightModeToggle
+            perSide={perSide}
+            onChange={setPerSide}
+            disabled={loading}
+          />
+          </div>
             </>
           )}
 

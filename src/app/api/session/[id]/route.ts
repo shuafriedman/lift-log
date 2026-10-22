@@ -12,7 +12,11 @@ async function getOwnedSession(id: number, userId: string) {
     include: {
       entries: {
         orderBy: { order: "asc" },
-        include: { catalog: { select: { images: true } } },
+        include: {
+          catalog: { select: { images: true } },
+          // So entries show their weight the way the exercise is set up.
+          exercise: { select: { weightPerSide: true } },
+        },
       },
     },
   });

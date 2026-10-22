@@ -8,6 +8,7 @@
  */
 
 import { exerciseKey, round1 } from "@/lib/analytics";
+import { formatWeight } from "@/lib/weight-mode";
 
 /** The last time an exercise was logged, as far as the suggestion cares. */
 export interface LastPerformance {
@@ -74,27 +75,38 @@ export function suggestNextLoad(last: LastPerformance): LoadSuggestion | null {
   return null;
 }
 
+/*
+ * The rule above works on the total load. `perSide` only changes how a weight
+ * reads — "try 21.25 kg / side" for an exercise set up that way.
+ */
+
 /** "3 × 10 · 30 kg" — how the last time read, in the app's usual shape. */
-export function formatPerformance(p: LastPerformance): string {
+export function formatPerformance(p: LastPerformance, perSide = false): string {
   const shape =
     p.reps != null && p.reps > 0
       ? p.sets != null && p.sets > 0
         ? `${p.sets} × ${p.reps}`
         : `${p.reps} reps`
       : null;
-  const load = p.weight != null && p.weight > 0 ? `${p.weight} kg` : null;
+  const load =
+    p.weight != null && p.weight > 0 ? formatWeight(p.weight, perSide) : null;
   return [shape, load].filter(Boolean).join(" · ") || "—";
 }
 
 /** "32.5 kg" / "11 reps" — the target on its own, for a button label. */
-export function formatTarget(s: LoadSuggestion): string {
-  return s.kind === "weight" ? `${s.weight} kg` : `${s.reps} reps`;
+export function formatTarget(s: LoadSuggestion, perSide = false): string {
+  return s.kind === "weight" && s.weight != null
+    ? formatWeight(s.weight, perSide)
+    : `${s.reps} reps`;
 }
 
 /** "Time to go up: try 32.5 kg (+2.5 kg)" — the line shown when picking. */
-export function formatSuggestion(s: LoadSuggestion): string {
-  const unit = s.kind === "weight" ? "kg" : s.step === 1 ? "rep" : "reps";
-  return `Time to go up: try ${formatTarget(s)} (+${s.step} ${unit})`;
+export function formatSuggestion(s: LoadSuggestion, perSide = false): string {
+  const step =
+    s.kind === "weight"
+      ? formatWeight(s.step, perSide)
+      : `${s.step} ${s.step === 1 ? "rep" : "reps"}`;
+  return `Time to go up: try ${formatTarget(s, perSide)} (+${step})`;
 }
 
 /** "Mar 3" — when the last session was, for context under the suggestion. */

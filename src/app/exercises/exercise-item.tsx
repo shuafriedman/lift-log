@@ -6,6 +6,13 @@ import { BiDumbbell } from "react-icons/bi";
 import { MdDelete } from "react-icons/md";
 import { Camera, ChevronDown, ImageOff, LineChart } from "lucide-react";
 import CountStepper from "@/components/count-stepper";
+import WeightModeToggle from "@/components/weight-mode-toggle";
+import {
+  displayWeight,
+  formatWeight,
+  totalWeight,
+  weightUnit,
+} from "@/lib/weight-mode";
 import { exercisePhotoUrl } from "@/lib/image";
 import { repVolume, tonnage, type Exercise } from "./exercise-filters";
 
@@ -31,11 +38,12 @@ function prescription(ex: Exercise) {
 }
 
 function load(ex: Exercise) {
-  return ex.weight ? `${ex.weight} kg` : "Bodyweight";
+  return ex.weight ? formatWeight(ex.weight, !!ex.weightPerSide) : "Bodyweight";
 }
 
 // Reps volume is sets × reps; once a weight is set, the number that matters is
-// the tonnage moved (sets × reps × kg).
+// the tonnage moved (sets × reps × kg) — on the total load, even when the
+// weight reads per side.
 function volumeLabel(ex: Exercise) {
   const reps = repVolume(ex);
   if (!ex.weight) return `Volume ${reps} reps`;
@@ -82,7 +90,12 @@ export interface ExerciseItemProps {
   view: "list" | "grid";
   expanded: boolean;
   onToggle: () => void;
-  onChange: (patch: { sets?: number; reps?: number; weight?: number | null }) => void;
+  onChange: (patch: {
+    sets?: number;
+    reps?: number;
+    weight?: number | null;
+    weightPerSide?: boolean;
+  }) => void;
   onTakePhoto: () => void;
   onRemovePhoto: () => void;
   onDelete: () => void;
@@ -113,6 +126,7 @@ export default function ExerciseItem({
   const panelId = `exercise-panel-${ex.id}`;
   const name = titleCase(ex.name);
   const subtitle = tagline(ex);
+  const perSide = !!ex.weightPerSide;
 
   const detail = (
     <div id={panelId} className="border-t border-neutral-800 p-3">
@@ -131,15 +145,25 @@ export default function ExerciseItem({
           onChange={(reps) => onChange({ reps })}
         />
       </div>
-      <div className="mt-2">
+      <div className="mt-2 space-y-2">
         <CountStepper
-          label="Weight"
-          value={ex.weight ?? 0}
+          label={perSide ? "Weight per side" : "Weight"}
+          value={displayWeight(ex.weight ?? 0, perSide)}
           step={0.5}
-          max={1000}
-          unit="kg"
-          // 0 kg means bodyweight — stored as no weight at all.
-          onChange={(weight) => onChange({ weight: weight > 0 ? weight : null })}
+          max={perSide ? 500 : 1000}
+          unit={weightUnit(perSide)}
+          // 0 kg means bodyweight — stored as no weight at all. Per side is
+          // doubled back to the total, which is what's stored.
+          onChange={(weight) =>
+            onChange({
+              weight: weight > 0 ? totalWeight(weight, perSide) : null,
+            })
+          }
+        />
+        {/* Flipping this keeps the load: 40 kg reads as 20 kg / side. */}
+        <WeightModeToggle
+          perSide={perSide}
+          onChange={(weightPerSide) => onChange({ weightPerSide })}
         />
       </div>
       <p className="mt-2 text-center text-xs text-neutral-500">

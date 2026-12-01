@@ -59,7 +59,13 @@ export async function GET(
         logged.reps !== current.reps ||
         logged.weight !== current.weight;
       if (changed)
-        changes.push({ exerciseId: lib.id, name: lib.name, logged, current });
+        changes.push({
+          exerciseId: lib.id,
+          name: lib.name,
+          weightPerSide: lib.weightPerSide,
+          logged,
+          current,
+        });
     }
 
     return NextResponse.json({ changes }, { status: 200 });

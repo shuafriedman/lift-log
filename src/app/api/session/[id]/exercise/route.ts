@@ -67,6 +67,7 @@ export async function POST(
               sets: data.sets ?? 0,
               reps: data.reps ?? 0,
               weight: data.weight ?? null,
+              weightPerSide: data.weightPerSide ?? false,
               userId: session.user.id,
               catalogId: data.catalogId ?? null,
             },

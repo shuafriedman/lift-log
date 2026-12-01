@@ -10,8 +10,10 @@ export interface Exercise {
   name: string;
   sets: number;
   reps: number;
-  /** Working weight in kg. Null for bodyweight exercises. */
+  /** Working weight in kg — the total load. Null for bodyweight exercises. */
   weight?: number | null;
+  /** Show and enter the weight per side instead of as the total. */
+  weightPerSide?: boolean;
   category: string;
   createdAt: string;
   updatedAt: string;

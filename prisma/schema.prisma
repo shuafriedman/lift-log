@@ -97,7 +97,11 @@ model Exercise {
     name             String            @unique
     sets             Int
     reps             Int
-    weight           Float? // working weight for the prescription, in kg
+    weight           Float? // working weight for the prescription, in kg — always the total load
+    // How the user enters and reads this exercise's weight: per side of the bar
+    // (or per dumbbell) instead of the total. Display only — weights are stored
+    // as the total either way, so volume and progress never mix units.
+    weightPerSide    Boolean           @default(false)
     userId           String
     catalogId        String? // links to the shared exercise catalog when picked from it
     // Set when the user has attached their own photo. Doubles as the cache-busting

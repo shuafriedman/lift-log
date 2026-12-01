@@ -8,14 +8,16 @@ import LogoLoading from "../logo-loading/page";
 import LiftLogMark from "@/components/lift-log-mark";
 import ConfirmSheet from "@/components/confirm-sheet";
 import { ChevronRight, Trash2, X } from "lucide-react";
+import { formatWeight } from "@/lib/weight-mode";
 
 interface Exercise {
   id: number;
   name: string;
   sets: number;
   reps: number;
-  /** Working weight in kg, null for bodyweight exercises. */
+  /** Working weight in kg (the total), null for bodyweight exercises. */
   weight?: number | null;
+  weightPerSide?: boolean;
 }
 
 interface WorkoutExercise {
@@ -283,7 +285,7 @@ export default function WorkoutsPage() {
                           <p className="text-xs text-neutral-500">
                             {we.Exercise.sets} × {we.Exercise.reps}
                             {we.Exercise.weight != null
-                              ? ` · ${we.Exercise.weight} kg`
+                              ? ` · ${formatWeight(we.Exercise.weight, !!we.Exercise.weightPerSide)}`
                               : ""}
                           </p>
                         ) : null}

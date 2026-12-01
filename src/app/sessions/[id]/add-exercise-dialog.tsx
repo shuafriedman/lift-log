@@ -16,6 +16,7 @@ import { FiSearch } from "react-icons/fi";
 import { Library, PenLine, X, ArrowLeft, Plus, TrendingUp } from "lucide-react";
 import { BiDumbbell } from "react-icons/bi";
 import NumberStepper from "@/components/number-stepper";
+import WeightModeToggle from "@/components/weight-mode-toggle";
 import ExercisePicker, {
   type CatalogItem,
 } from "@/app/exercises/exercise-picker";
@@ -26,14 +27,22 @@ import {
   historyFor,
   type ExerciseHistory,
 } from "@/lib/load-progression";
+import {
+  fieldToWeight,
+  formatWeight,
+  weightToField,
+  weightUnit,
+} from "@/lib/weight-mode";
 
 interface LibraryExercise {
   id: number;
   name: string;
   sets: number;
   reps: number;
-  /** Working weight in kg, null for bodyweight exercises. */
+  /** Working weight in kg (the total), null for bodyweight exercises. */
   weight?: number | null;
+  /** Weight is entered and shown per side rather than as the total. */
+  weightPerSide?: boolean;
   catalog?: { images: string[] } | null;
 }
 
@@ -66,6 +75,9 @@ export default function AddExerciseDialog({
   const [sets, setSets] = useState("3");
   const [reps, setReps] = useState("10");
   const [weight, setWeight] = useState("");
+  // How a brand-new exercise takes its weight; one from My Exercises brings
+  // its own setting.
+  const [newPerSide, setNewPerSide] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -101,6 +113,9 @@ export default function AddExerciseDialog({
     loadHistory();
   }, [open, loadLibrary, loadHistory]);
 
+  // The weight field is in the exercise's own terms; it's stored as the total.
+  const perSide = mode === "mine" ? !!selected?.weightPerSide : newPerSide;
+
   const byKey = useMemo(() => historyByKey(history), [history]);
   // Whatever exercise the dialog is currently pointed at, however it got there.
   const picked = historyFor(byKey, name);
@@ -108,12 +123,13 @@ export default function AddExerciseDialog({
   const applied =
     suggestion != null &&
     (suggestion.kind === "weight"
-      ? weight !== "" && Number(weight) === suggestion.weight
+      ? weight !== "" && fieldToWeight(weight, perSide) === suggestion.weight
       : reps !== "" && Number(reps) === suggestion.reps);
 
   const applySuggestion = () => {
     if (!suggestion) return;
-    if (suggestion.kind === "weight") setWeight(String(suggestion.weight));
+    if (suggestion.kind === "weight")
+      setWeight(weightToField(suggestion.weight, perSide));
     else setReps(String(suggestion.reps));
   };
 
@@ -128,6 +144,7 @@ export default function AddExerciseDialog({
     setSets("3");
     setReps("10");
     setWeight("");
+    setNewPerSide(false);
     setError("");
   };
 
@@ -137,7 +154,7 @@ export default function AddExerciseDialog({
     setSets(String(ex.sets ?? ""));
     setReps(String(ex.reps ?? ""));
     // Start from the weight saved on the exercise; it's usually what you lift.
-    setWeight(ex.weight != null ? String(ex.weight) : "");
+    setWeight(weightToField(ex.weight, !!ex.weightPerSide));
     setError("");
   };
 
@@ -201,9 +218,10 @@ export default function AddExerciseDialog({
           catalogId: mode === "new" ? catalogId : null,
           sets: sets === "" ? null : Number(sets),
           reps: reps === "" ? null : Number(reps),
-          weight: weight === "" ? null : Number(weight),
+          weight: fieldToWeight(weight, perSide),
           // A brand-new exercise always lands in My Exercises too.
           saveToLibrary: mode === "new",
+          weightPerSide: mode === "new" ? newPerSide : undefined,
         }),
       });
       if (!res.ok) throw new Error("Failed to add exercise");
@@ -351,7 +369,9 @@ export default function AddExerciseDialog({
                           </p>
                           <p className="text-xs text-neutral-500 mt-0.5">
                             {ex.sets} × {ex.reps}
-                            {ex.weight != null ? ` · ${ex.weight} kg` : ""}
+                            {ex.weight != null
+                              ? ` · ${formatWeight(ex.weight, !!ex.weightPerSide)}`
+                              : ""}
                           </p>
                           {(() => {
                             // Done before? Say where to take it, right in the list.
@@ -359,7 +379,7 @@ export default function AddExerciseDialog({
                             return next ? (
                               <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-emerald-400">
                                 <TrendingUp className="h-3 w-3" />
-                                Try {formatTarget(next)}
+                                Try {formatTarget(next, !!ex.weightPerSide)}
                               </p>
                             ) : null;
                           })()}
@@ -485,6 +505,7 @@ export default function AddExerciseDialog({
                 <LoadSuggestion
                   history={picked}
                   applied={applied}
+                  perSide={perSide}
                   onApply={applySuggestion}
                   disabled={loading}
                 />
@@ -513,7 +534,7 @@ export default function AddExerciseDialog({
                 disabled={loading}
               />
               <NumberStepper
-                label="Weight (kg)"
+                label={`Weight (${weightUnit(perSide)})`}
                 value={weight}
                 onChange={setWeight}
                 placeholder="0"
@@ -521,6 +542,15 @@ export default function AddExerciseDialog({
                 step={0.5}
                 disabled={loading}
               />
+              {/* A new exercise picks how its weight reads from now on; one
+                  from My Exercises keeps the setting it was saved with. */}
+              {mode === "new" && (
+                <WeightModeToggle
+                  perSide={newPerSide}
+                  onChange={setNewPerSide}
+                  disabled={loading}
+                />
+              )}
             </div>
           )}
 
